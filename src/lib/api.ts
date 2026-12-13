@@ -20,18 +20,15 @@ function unwrap<T>({ data, error }: { data: unknown; error: { message: string } 
   return data as T;
 }
 
-type PublicCollection = "products" | "categories" | "faqs" | "settings";
+type CatalogTable = "products" | "categories" | "faqs";
 
-async function publicDocuments<T>(collection: PublicCollection, sort: string, ascending = true): Promise<T[]> {
-  if (!supabase) {
-    const value = demo[collection];
-    return (Array.isArray(value) ? value : [value]) as T[];
-  }
-  const query = supabase.from(collection).select("doc");
-  if (collection === "settings") query.eq("doc->>key", "site");
-  const rows = unwrap<{ doc: T }[]>(await query.order(sort, { ascending }).order("pk", { ascending }).limit(500));
-  return rows.map(({ doc }) => doc);
+async function catalogRows<T>(table: CatalogTable, columns: string, sort: string, ascending = true): Promise<T[]> {
+  if (!supabase) return demo[table] as T[];
+  return unwrap<T[]>(await supabase.from(table).select(columns).order(sort, { ascending }).order("id").limit(500));
 }
+
+const productColumns = "id, slug, name, description, price, category, images, stock, featured, sold_out, created_at, updated_at";
+const settingsColumns = "delivery_fee, min_order, whatsapp_number, instagram_handle, tiktok_handle, announcement, about_headline, about_text, delivery_info, returns_info, care_info";
 
 export const defaults: Settings = {
   delivery_fee: 50,
@@ -50,26 +47,31 @@ export const defaults: Settings = {
 export const catalog = {
   products: queryOptions({
     queryKey: ["catalog", "products"],
-    queryFn: () => publicDocuments<Product>("products", "doc->>created_at", false),
+    queryFn: () => catalogRows<Product>("products", productColumns, "created_at", false),
   }),
   categories: queryOptions({
     queryKey: ["catalog", "categories"],
-    queryFn: () => publicDocuments<Category>("categories", "doc->order"),
+    queryFn: () => catalogRows<Category>("categories", "id, slug, name, starting_price, image_url, description, order:display_order", "display_order"),
   }),
   faqs: queryOptions({
     queryKey: ["catalog", "faqs"],
-    queryFn: () => publicDocuments<Faq>("faqs", "doc->order"),
+    queryFn: () => catalogRows<Faq>("faqs", "id, question, answer, order:display_order", "display_order"),
   }),
   settings: queryOptions({
     queryKey: ["catalog", "settings"],
-    queryFn: async () => ({ ...defaults, ...(await publicDocuments<Settings>("settings", "pk"))[0] }),
+    queryFn: async () => {
+      if (!supabase) return { ...defaults, ...demo.settings };
+      const settings = unwrap<Partial<Settings> | null>(
+        await supabase.from("settings").select(settingsColumns).eq("key", "site").maybeSingle(),
+      );
+      return { ...defaults, ...settings };
+    },
   }),
   product: (slug: string) => queryOptions({
     queryKey: ["catalog", "product", slug],
     queryFn: async () => {
       if (!supabase) return demo.products.find((product) => product.slug === slug) ?? null;
-      const row = unwrap<{ doc: Product } | null>(await supabase.from("products").select("doc").eq("doc->>slug", slug).limit(1).maybeSingle());
-      return row?.doc ?? null;
+      return unwrap<Product | null>(await supabase.from("products").select(productColumns).eq("slug", slug).maybeSingle());
     },
   }),
 };
