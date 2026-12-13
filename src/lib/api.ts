@@ -143,12 +143,12 @@ async function deleteAdmin(table: string, id: string) {
 }
 
 export const admin = {
-  saveProduct: (payload: ProductInput, id?: string) => saveAdmin("products", id, payload),
+  saveProduct: (payload: Partial<ProductInput>, id?: string) => saveAdmin("products", id, payload),
   deleteProduct: (id: string) => deleteAdmin("products", id),
   saveFaq: (payload: FaqInput, id?: string) => saveAdmin("faqs", id, payload),
   deleteFaq: (id: string) => deleteAdmin("faqs", id),
   updateOrder: (id: string, payload: OrderUpdate) => saveAdmin("orders", id, payload),
-  saveSettings: (payload: Settings) => saveAdmin("settings", undefined, payload),
+  saveSettings: (payload: Partial<Settings>) => saveAdmin("settings", undefined, payload),
 };
 
 export function waLink(number: string, message: string) {

@@ -1,4 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=Alex+Brush&family=Cormorant+Garamond:wght@300;400;500;600;700&family=Italiana&family=Manrope:wght@300;400;500;600;700&display=swap');
+@import "./components/admin/admin.css";
 
 @tailwind base;
 @tailwind components;

@@ -19,6 +19,22 @@ const INSTA = [
   "https://images.unsplash.com/photo-1573408301185-9146fe634ad0?w=700&q=80&auto=format&fit=crop",
 ];
 
+function categoryImage(imageUrl: string, featured: boolean) {
+  if (!imageUrl?.startsWith("https://images.unsplash.com/")) return { src: imageUrl || undefined };
+  const image = new URL(imageUrl);
+  const atWidth = (width: number) => {
+    image.searchParams.set("w", String(width));
+    return image.href;
+  };
+  return {
+    src: atWidth(featured ? 720 : 360),
+    srcSet: [240, 360, 480, 720, 960, 1200].map((width) => `${atWidth(width)} ${width}w`).join(", "),
+    sizes: featured
+      ? "(min-width: 1280px) 466px, (min-width: 1024px) 37vw, calc(100vw - 48px)"
+      : "(min-width: 1280px) 221px, (min-width: 1024px) 18vw, calc((100vw - 64px) / 2)",
+  };
+}
+
 export default function Home() {
   const s = useSettings();
   const { data: categories = [] } = useQuery(catalog.categories);
@@ -82,14 +98,14 @@ export default function Home() {
           </div>
           <Link to="/shop" className="text-xs tracking-[0.3em] uppercase text-[#592C32] hover:text-[#DCAEAF]">View all →</Link>
         </div>
-        <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 sm:gap-6">
+        <div className="grid grid-cols-2 items-start gap-4 sm:gap-6 lg:grid-cols-5">
           {categories.map((c, i) => (
             <Link
               key={c.id} to="/shop" search={{ category: c.slug }}
               data-testid={`category-${c.slug}`}
-              className={`group relative block overflow-hidden rounded-md ${i === 0 ? "col-span-2 lg:col-span-2 aspect-[4/5]" : "aspect-[3/4]"}`}
+              className={`group relative block overflow-hidden rounded-md bg-[#8a5c62] ${i === 0 ? "col-span-2 aspect-[4/5] lg:row-span-2 lg:min-h-72 lg:self-stretch lg:aspect-auto" : "aspect-[3/4]"}`}
             >
-              <img src={c.image_url} alt={c.name} loading="lazy" className="product-img absolute inset-0 w-full h-full object-cover" />
+              {c.image_url && <img {...categoryImage(c.image_url, i === 0)} alt="" loading="lazy" className="product-img absolute inset-0 w-full h-full object-cover" />}
               <div className="absolute inset-0 bg-gradient-to-t from-[#2E1C1E]/60 via-transparent to-transparent"></div>
               <div className="absolute inset-x-4 bottom-4 text-white">
                 <div className="text-[10px] tracking-[0.35em] uppercase opacity-90">From R{c.starting_price}</div>
