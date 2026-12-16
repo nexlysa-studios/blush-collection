@@ -36,10 +36,11 @@ export function AdminState({ title, description, action, loading = false }: {
   );
 }
 
-export function AdminDialog({ title, subtitle, wide = false, onClose, children }: {
+export function AdminDialog({ title, subtitle, wide = false, busy = false, onClose, children }: {
   title: string;
   subtitle?: string;
   wide?: boolean;
+  busy?: boolean;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -52,13 +53,14 @@ export function AdminDialog({ title, subtitle, wide = false, onClose, children }
 
   return (
     <dialog ref={dialog} aria-labelledby={heading} onClose={onClose}
+      onCancel={busy ? (event) => event.preventDefault() : undefined}
       className={`admin-dialog ${wide ? "max-w-4xl" : "max-w-xl"}`}>
       <header className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-[#EFE3E1] bg-white px-5 py-4 sm:px-7">
         <div className="min-w-0">
           <h2 id={heading} className="break-words font-serif text-3xl font-semibold leading-tight text-wine">{title}</h2>
           {subtitle && <p className="mt-1 text-xs text-[#70575B]">{subtitle}</p>}
         </div>
-        <button type="button" className="admin-icon shrink-0" aria-label="Close dialog" onClick={() => dialog.current?.close()}>
+        <button type="button" className="admin-icon shrink-0" aria-label="Close dialog" disabled={busy} onClick={() => dialog.current?.close()}>
           <X className="size-5" />
         </button>
       </header>

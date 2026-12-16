@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { queryOptions } from "@tanstack/react-query";
 import demo from "@/data/demoData.json";
+import { productImageExtension, productImageMaxBytes } from "@/lib/productImages";
 import type {
   AdminStats, Category, CheckoutInput, ContactInput, ContactMessage, Customer,
   Faq, FaqInput, Order, Product, ProductInput, Settings,
@@ -144,7 +145,27 @@ async function deleteAdmin(table: string, id: string) {
   unwrap(await database().rpc("jules_admin_delete", { collection: table, record_id: id }));
 }
 
+async function uploadProductImage(file: File, imageId: string) {
+  const extension = productImageExtension(file);
+  if (!extension || file.size === 0 || file.size > productImageMaxBytes) {
+    throw new Error(`“${file.name}” must be a JPG, PNG, WebP or AVIF photo up to 6 MB.`);
+  }
+  const bucket = database().storage.from("product-images");
+  const path = `${imageId}.${extension}`;
+  const { error } = await bucket.upload(path, file, {
+    cacheControl: "31536000",
+    contentType: file.type,
+    upsert: false,
+  });
+  // Each draft photo keeps the same object name when retrying a save.
+  if (error && error.status !== 409 && error.statusCode !== "409" && error.statusCode !== "Duplicate") {
+    throw new Error(`Could not upload “${file.name}”. ${error.message}`);
+  }
+  return bucket.getPublicUrl(path).data.publicUrl;
+}
+
 export const admin = {
+  uploadProductImage,
   saveProduct: (payload: Partial<ProductInput>, id?: string) => saveAdmin("products", id, payload),
   deleteProduct: (id: string) => deleteAdmin("products", id),
   saveFaq: (payload: FaqInput, id?: string) => saveAdmin("faqs", id, payload),

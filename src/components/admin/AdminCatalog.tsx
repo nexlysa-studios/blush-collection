@@ -3,10 +3,16 @@ import { Package, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { admin } from "@/lib/api";
 import type { Category, Faq, FaqInput, Product, ProductInput } from "@/lib/models";
 import { AdminDialog, AdminState, adminMoney, type AdminAction } from "./AdminUI";
+import { ProductImages, type ProductImage } from "./ProductImages";
 
 type CatalogActions = { pending: boolean; run: AdminAction };
 type ProductDraft = Omit<ProductInput, "price" | "stock" | "images"> & {
-  id?: string; price: number | string; stock: number | string; originalStock?: number; imageUrls: string;
+  id?: string;
+  price: number | string;
+  stock: number | string;
+  originalStock?: number;
+  images: ProductImage[];
+  imagesChanged: boolean;
 };
 type FaqDraft = FaqInput & { id?: string };
 
@@ -16,6 +22,8 @@ export function AdminProducts({ products, categories, pending, run }: CatalogAct
 }) {
   const [query, setQuery] = useState("");
   const [draft, setDraft] = useState<ProductDraft | null>(null);
+  const [savePhase, setSavePhase] = useState<"uploading" | "saving" | null>(null);
+  const [saveError, setSaveError] = useState("");
   const search = query.trim().toLowerCase();
   const results = products.filter((product) =>
     product.name.toLowerCase().includes(search) || product.category.toLowerCase().includes(search),
@@ -23,24 +31,54 @@ export function AdminProducts({ products, categories, pending, run }: CatalogAct
 
   function edit(product: Product) {
     const { id, name, description, price, stock, category, featured, sold_out, images } = product;
-    setDraft({ id, name, description, price, stock, originalStock: stock, category, featured, sold_out, imageUrls: (images ?? []).join("\n") });
+    setSaveError("");
+    setDraft({
+      id, name, description, price, stock, originalStock: stock, category, featured, sold_out,
+      images: (images ?? []).filter(Boolean).map((url) => ({ id: crypto.randomUUID(), url })),
+      imagesChanged: false,
+    });
   }
 
   function add() {
-    setDraft({ name: "", description: "", price: "", stock: 10, category: categories[0]?.slug ?? "", featured: false, sold_out: false, imageUrls: "" });
+    setSaveError("");
+    setDraft({
+      name: "", description: "", price: "", stock: 10, category: categories[0]?.slug ?? "",
+      featured: false, sold_out: false, images: [], imagesChanged: false,
+    });
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!draft || pending) return;
-    const { id, originalStock, imageUrls, price, stock, ...fields } = draft;
+    if (!draft || pending || savePhase) return;
+    const { id, originalStock, images, imagesChanged, price, stock, ...fields } = draft;
     const quantity = Number(stock);
-    const payload = {
+    const payload: Partial<ProductInput> = {
       ...fields, name: fields.name.trim(), price: Number(price),
-      images: imageUrls.split("\n").map((url) => url.trim()).filter(Boolean),
       ...(id && quantity === originalStock ? {} : { stock: quantity }),
     };
-    if (await run(() => admin.saveProduct(payload, id), "Product saved")) setDraft(null);
+    setSaveError("");
+    setSavePhase(images.some((image) => "file" in image) ? "uploading" : "saving");
+    try {
+      const saved = await run(async () => {
+        try {
+          if (!id || imagesChanged) {
+            const urls: string[] = [];
+            for (const image of images) {
+              urls.push("url" in image ? image.url : await admin.uploadProductImage(image.file, image.id));
+            }
+            payload.images = urls;
+          }
+          setSavePhase("saving");
+          await admin.saveProduct(payload, id);
+        } catch (error) {
+          setSaveError(error instanceof Error ? error.message : "Could not save the product.");
+          throw error;
+        }
+      }, "Product saved");
+      if (saved) setDraft(null);
+    } finally {
+      setSavePhase(null);
+    }
   }
 
   return (
@@ -81,9 +119,9 @@ export function AdminProducts({ products, categories, pending, run }: CatalogAct
         </ul>
       )}
       {draft && (
-        <AdminDialog title={draft.id ? "Edit product" : "New product"} onClose={() => setDraft(null)}>
+        <AdminDialog title={draft.id ? "Edit product" : "New product"} busy={!!savePhase} onClose={() => setDraft(null)}>
           <form className="space-y-5 p-5 sm:p-7" onSubmit={save}>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <fieldset disabled={pending || !!savePhase} className="grid min-w-0 gap-4 sm:grid-cols-2">
               <label className="admin-label sm:col-span-2">Name<input required className="admin-field" data-testid="pf-name" value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} /></label>
               <label className="admin-label">Price (R)<input required type="number" min="0" step="0.01" className="admin-field" data-testid="pf-price" value={draft.price} onChange={(event) => setDraft({ ...draft, price: event.target.value })} /></label>
               <label className="admin-label">Stock<input required type="number" min="0" step="1" className="admin-field" data-testid="pf-stock" value={draft.stock} onChange={(event) => setDraft({ ...draft, stock: event.target.value })} /></label>
@@ -96,11 +134,14 @@ export function AdminProducts({ products, categories, pending, run }: CatalogAct
               <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" className="size-4 accent-wine" checked={draft.featured} onChange={(event) => setDraft({ ...draft, featured: event.target.checked })} /> Featured</label>
               <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" className="size-4 accent-wine" checked={draft.sold_out} onChange={(event) => setDraft({ ...draft, sold_out: event.target.checked })} /> Sold out</label>
               <label className="admin-label sm:col-span-2">Description<textarea rows={3} className="admin-field" data-testid="pf-desc" value={draft.description} onChange={(event) => setDraft({ ...draft, description: event.target.value })} /></label>
-              <label className="admin-label sm:col-span-2">Image URLs (one per line)<textarea rows={3} className="admin-field" data-testid="pf-images" value={draft.imageUrls} onChange={(event) => setDraft({ ...draft, imageUrls: event.target.value })} /></label>
-            </div>
+              <ProductImages images={draft.images} onChange={(images) => setDraft({ ...draft, images, imagesChanged: true })} />
+            </fieldset>
+            {saveError && <p role="alert" className="break-words rounded-lg bg-[#FBE9E7] p-3 text-sm text-[#8C3135]">{saveError}</p>}
             <div className="flex justify-end gap-2">
-              <button type="button" className="admin-secondary" onClick={() => setDraft(null)}>Cancel</button>
-              <button type="submit" className="admin-button" data-testid="pf-save" disabled={pending}>{pending ? "Saving…" : "Save product"}</button>
+              <button type="button" className="admin-secondary" disabled={!!savePhase} onClick={() => setDraft(null)}>Cancel</button>
+              <button type="submit" className="admin-button" data-testid="pf-save" disabled={pending || !!savePhase}>
+                {savePhase === "uploading" ? "Uploading photos…" : savePhase ? "Saving…" : "Save product"}
+              </button>
             </div>
           </form>
         </AdminDialog>
