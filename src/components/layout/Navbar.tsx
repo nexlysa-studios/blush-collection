@@ -27,11 +27,14 @@ export default function Navbar() {
   };
 
   return (
+    <>
     <header className="sticky top-0 z-40 bg-cream/95 backdrop-blur border-b border-[#EFE3E1]" data-testid="site-navbar">
       <div className="mx-auto max-w-7xl px-4 sm:px-8 h-16 sm:h-20 flex items-center justify-between">
         <button
           data-testid="mobile-menu-toggle"
           aria-label="Open menu"
+          aria-expanded={open}
+          aria-controls="mobile-navigation-drawer"
           className="md:hidden p-2 -ml-2 text-[#592C32]"
           onClick={() => setOpen(true)}
         >
@@ -96,12 +99,13 @@ export default function Navbar() {
           </div>
         </form>
       )}
+    </header>
 
       {/* Mobile drawer */}
       {open && (
         <div className="fixed inset-0 z-50 md:hidden" data-testid="mobile-menu">
           <div className="absolute inset-0 bg-[#2E1C1E]/40" onClick={() => setOpen(false)} />
-          <div className="absolute left-0 top-0 bottom-0 w-[82%] max-w-sm bg-cream flex flex-col animate-fade-in">
+          <div id="mobile-navigation-drawer" className="absolute inset-y-0 left-0 flex w-[82%] max-w-sm flex-col bg-[#FAF8F5] shadow-xl animate-fade-in">
             <div className="p-5 flex items-center justify-between border-b border-[#EFE3E1]">
               <span className="font-brittany text-4xl text-[#592C32] leading-none">Jules For Her</span>
               <button data-testid="mobile-menu-close" onClick={() => setOpen(false)} className="p-2"><X className="h-5 w-5" strokeWidth={1.4} /></button>
@@ -120,6 +124,6 @@ export default function Navbar() {
           </div>
         </div>
       )}
-    </header>
+    </>
   );
 }

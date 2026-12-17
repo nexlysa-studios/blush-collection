@@ -11,12 +11,12 @@ const HERO_SRC_SET = [480, 768, 1200, 1600].map((width) => `${HERO_IMG}&w=${widt
 const PROMO_IMG = "https://images.unsplash.com/photo-1616294099799-dab525ec05c1?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzOTB8MHwxfHNlYXJjaHwzfHxuZWNrbGFjZSUyMG9uJTIwd29tYW4lMjBqZXdlbHJ5fGVufDB8fHx8MTc4ODQzNzkwMnww&ixlib=rb-4.1.0&q=85";
 
 const INSTA = [
-  "https://images.unsplash.com/photo-1602751584552-8ba73aad10e1?w=700&q=80&auto=format&fit=crop",
-  "https://images.unsplash.com/photo-1611591437281-460bfbe1220a?w=700&q=80&auto=format&fit=crop",
-  "https://images.unsplash.com/photo-1620656798932-902f8b1585b7?w=700&q=80&auto=format&fit=crop",
-  "https://images.unsplash.com/photo-1603561591406-cf8f2fda27a2?w=700&q=80&auto=format&fit=crop",
-  "https://images.unsplash.com/photo-1635767798638-3665a0a107b8?w=700&q=80&auto=format&fit=crop",
-  "https://images.unsplash.com/photo-1573408301185-9146fe634ad0?w=700&q=80&auto=format&fit=crop",
+  "/2027%20(1).jpeg",
+  "/2027%20(2).jpeg",
+  "/2027%20(3).jpeg",
+  "/2027%20(4).jpeg",
+  "/2027%20(5).jpeg",
+  "/2027%20(6).jpeg",
 ];
 
 function categoryImage(imageUrl: string, featured: boolean) {
@@ -214,7 +214,7 @@ export default function Home() {
         <div className="mx-auto max-w-7xl px-6 sm:px-10 py-16 sm:py-24" data-testid="instagram-section">
           <div className="text-center mb-10">
             <div className="text-[11px] tracking-[0.4em] uppercase text-[#8a5c62]">@{s.instagram_handle || "julesforher_"}</div>
-            <h2 className="font-serif text-4xl sm:text-5xl text-[#2E1C1E] mt-2">Follow Her Style</h2>
+            <h2 className="font-serif text-4xl sm:text-5xl text-[#2E1C1E] mt-2">New Pieces Dropping 2027</h2>
             <p className="mt-3 text-sm text-[#6b4c50]">See how our pieces are styled.</p>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3">
